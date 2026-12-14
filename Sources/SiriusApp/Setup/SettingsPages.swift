@@ -303,6 +303,7 @@ private struct AgentDetail: View {
             .scrollIndicators(.visible)
             .padding(.trailing, -32)
         }
+        .task(id: [agent.executable, agent.root]) { await agent.refreshModels() }
     }
 
     private var backButton: some View {

@@ -23,6 +23,7 @@ final class AgentChoice: ObservableObject, Identifiable {
     // effort in the harness's words, and fast mode. Nil: the user's own
     // default for that harness.
     @Published var model: String?
+    @Published private var codexModels: [Model]?
     @Published var effort: String?
     @Published var fast: Bool
     // Whether Sirius runs the agent (agent.json's `enabled`). Off keeps
@@ -297,11 +298,8 @@ extension AgentChoice {
 
     // The main models of each harness, newest first, with the names their
     // makers give them. A convenience, not a limit: agent.json takes any
-    // id, and one that is not here still shows in the menu. Checked
-    // 2026.11.18: Claude's ids are Anthropic's current ones; Codex's are
-    // the GPT-6 slugs in codex-cli 0.159.1's own list (`codex debug
-    // models`, read again 2026.11.23 for gpt-6.1-terra), and gpt-6.2-astra
-    // from a working config. Cursor's are the names a signed-in `agent acp`
+    // id, and one that is not here still shows in the menu. Codex uses this
+    // list while loading or if its app-server is unavailable. Cursor's are the names a signed-in `agent acp`
     // session (2026.08.11) offers, the main ones of each maker out of its
     // fifty; Antigravity's are the four a free account's `agy acp` session
     // (1.5.11) offers, so the Gemini 4 models of a paid plan are not here.
@@ -315,12 +313,15 @@ extension AgentChoice {
             Model("claude-haiku-5-5", "Haiku 5.5"),
         ]
         case .codex: [
+            Model("gpt-6.3-astra", "GPT-6.3 Astra"),
+            Model("gpt-6.2-sol", "GPT-6.2 Sol"),
             Model("gpt-6.2-astra", "GPT-6.2 Astra"),
             Model("gpt-6.1-sol", "GPT-6.1 Sol"),
             Model("gpt-6.1-terra", "GPT-6.1 Terra"),
             Model("gpt-6-astra", "GPT-6 Astra"),
             Model("gpt-6-sol", "GPT-6 Sol"),
             Model("gpt-6-luna", "GPT-6 Luna"),
+            Model("gpt-5.6-luna", "GPT-5.6 Luna"),
         ]
         case .museCode: []
         case .cursor: [
@@ -351,17 +352,27 @@ extension AgentChoice {
         }
     }
 
+    private var availableModels: [Model] { codexModels ?? Self.models(harness) }
+
+    func refreshModels() async {
+        guard harness == .codex, let executable else { return }
+        let directory = root
+        let models = await CodexModel.list(executable: executable, directory: directory)
+        guard !Task.isCancelled, self.executable == executable, root == directory else { return }
+        codexModels = models?.map { Model($0.id, $0.name) }
+    }
+
     // The maker whose logo sits beside a model in the menu; nil for Default,
     // a model written by hand, and the one-maker harnesses.
     func modelMaker(_ model: String?) -> Maker? {
         guard let model else { return nil }
-        return Self.models(harness).first { $0.id == model }?.maker
+        return availableModels.first { $0.id == model }?.maker
     }
 
     // The Model menu: nil (the user's default), the harness's main models,
     // and one written by hand that is not among them, kept so it shows.
     var modelOptions: [String?] {
-        let known = Self.models(harness).map(\.id)
+        let known = availableModels.map(\.id)
         var options: [String?] = [nil] + known.map { $0 }
         if let model, !known.contains(model) { options.append(model) }
         return options
@@ -370,7 +381,7 @@ extension AgentChoice {
     // A model's name in the menu: its maker's name, or the id as written.
     func modelLabel(_ model: String?) -> String {
         guard let model else { return "Default" } // TODO(copy): copy
-        return Self.models(harness).first { $0.id == model }?.name ?? model
+        return availableModels.first { $0.id == model }?.name ?? model
     }
 
     static func effortLabel(_ effort: String?) -> String {

@@ -37,6 +37,14 @@ final class CodexAppServer: @unchecked Sendable {
 
     func launch() throws { try transport.launch() }
 
+    func initialize() async throws {
+        _ = try await request("initialize", .object([
+            "clientInfo": .object(["name": .string("sirius"), "title": .string("Sirius"),
+                                   "version": .string(CodexAdapter.clientVersion)]),
+        ]))
+        try notify("initialized")
+    }
+
     // Sends a request and waits for its result. Throws the server's error
     // as CodexAppServerError.rpc, or why the connection is gone.
     func request(_ method: String, _ params: JSONValue) async throws -> JSONValue {

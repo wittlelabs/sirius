@@ -32,6 +32,7 @@
 #   SIRIUS_BUILD_DIR       output directory (default: build)
 #   SIRIUS_BUILD_NUMBER    CFBundleVersion (default: git rev-list --count HEAD, plus 400)
 #   SIRIUS_GIT_REVISION    SiriusGitRevision (default: git describe --tags --always --dirty)
+#   SIRIUS_LOCAL_BUILD=1   disable upstream updates and allow a Markdown-only manual
 
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -83,7 +84,9 @@ ditto packaging/agent "$APP/Contents/Resources/agent"
 # The user manual's source lives in docs/manual so it can be read on GitHub.
 ditto docs/manual "$APP/Contents/Resources/agent/manual"
 # The user manual's PDF, made from the Markdown beside it with Paper.
-scripts/make-manual.sh "$APP/Contents/Resources/agent/manual/Sirius Manual.pdf" >/dev/null
+if command -v paper >/dev/null || [ "${SIRIUS_LOCAL_BUILD:-}" != 1 ]; then
+    scripts/make-manual.sh "$APP/Contents/Resources/agent/manual/Sirius Manual.pdf" >/dev/null
+fi
 # The onboarding wordmark's face, Cormorant Garamond Medium (OFL), with its
 # licence; the app registers it at launch of the onboarding.
 ditto packaging/fonts "$APP/Contents/Resources/fonts"
@@ -97,6 +100,9 @@ cp packaging/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 plutil -replace CFBundleShortVersionString -string "$VERSION" "$APP/Contents/Info.plist"
 plutil -replace CFBundleVersion -string "$BUILD_NUMBER" "$APP/Contents/Info.plist"
 plutil -replace SiriusGitRevision -string "$GIT_REVISION" "$APP/Contents/Info.plist"
+if [ "${SIRIUS_LOCAL_BUILD:-}" = 1 ]; then
+    plutil -remove SUFeedURL "$APP/Contents/Info.plist"
+fi
 printf 'APPL????' > "$APP/Contents/PkgInfo"
 # SwiftPM's resource bundles from ParrotCore's dependencies (swift-transformers'
 # fallback tokenizer configs, swift-crypto's privacy manifest) are left out,

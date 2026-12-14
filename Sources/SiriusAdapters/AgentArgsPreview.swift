@@ -73,8 +73,8 @@ public enum AgentArgsPreview {
     }
 
     static func codex(executable: String, root: String) async -> JSONValue {
-        let capabilities = await CodexProbe.shared.capabilities(executable: executable,
-                                                                environment: ProcessInfo.processInfo.environment)
+        let environment = CodexLaunch.environment(ProcessInfo.processInfo.environment, executable: executable)
+        let capabilities = await CodexProbe.shared.capabilities(executable: executable, environment: environment)
         // As CodexAdapter.start: a Codex below the floor is refused.
         if capabilities.isTooOld {
             let error = CodexAdapterError.tooOld(version: capabilities.version)

@@ -22,6 +22,31 @@ final class CodexAdapterTests: XCTestCase {
 
     static let instructions = "Reply through Sirius."
 
+    func testModelCatalogFollowsPages() async throws {
+        let executable = try CodexFakeAppServer.install(in: root)
+        let models = await CodexModel.list(executable: executable, directory: root.path)
+        XCTAssertEqual(models?.map(\.id), ["current", "alternate"])
+        XCTAssertEqual(models?.map(\.name), ["Current Model", "Alternate Model"])
+        XCTAssertEqual(methods(), ["initialize", "initialized", "model/list", "model/list"])
+    }
+
+    func testEnvLauncherFindsRuntimeBesideCodexWithGUIPath() throws {
+        let codex = root.appendingPathComponent("codex")
+        let node = root.appendingPathComponent("node")
+        try "#!/usr/bin/env node\n".write(to: codex, atomically: true, encoding: .utf8)
+        try "#!/bin/sh\nexit 0\n".write(to: node, atomically: true, encoding: .utf8)
+        for url in [codex, node] {
+            try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: url.path)
+        }
+        let process = Process()
+        process.executableURL = codex
+        process.environment = CodexLaunch.environment(["PATH": "/usr/bin:/bin:/usr/sbin:/sbin"],
+                                                       executable: codex.path, home: root.path)
+        try process.run()
+        process.waitUntilExit()
+        XCTAssertEqual(process.terminationStatus, 0)
+    }
+
     override func tearDown() async throws {
         await adapter?.close()
         try? FileManager.default.removeItem(at: root)

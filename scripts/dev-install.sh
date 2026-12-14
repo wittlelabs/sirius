@@ -48,7 +48,7 @@ QUIT_TIMEOUT="${SIRIUS_QUIT_TIMEOUT:-15}"
 
 TAG="$(git describe --tags --abbrev=0 --match 'v[0-9]*' 2>/dev/null || echo v0.0.1)"
 GIT_REVISION="$(git describe --tags --always --dirty 2>/dev/null || echo unknown)"
-SIRIUS_TIMESTAMP=none SIRIUS_BUILD_DIR="$BUILD" SIRIUS_GIT_REVISION="$GIT_REVISION" \
+SIRIUS_LOCAL_BUILD=1 SIRIUS_TIMESTAMP=none SIRIUS_BUILD_DIR="$BUILD" SIRIUS_GIT_REVISION="$GIT_REVISION" \
     scripts/build-app.sh "${TAG#v}"
 
 running() { pgrep -f "^$EXE" >/dev/null 2>&1; }

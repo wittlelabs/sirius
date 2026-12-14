@@ -6,6 +6,11 @@ enum CodexLaunch {
     // The copy ChatGPT.app ships: a small sh wrapper
     // that execs the CodexCLI.app beside it.
     static let bundledSuffix = "ChatGPT.app/Contents/Resources/codex-cli/bin/codex"
+    private static let systemPath = "/usr/bin:/bin:/usr/sbin:/sbin"
+
+    private static func installDirectories(home: String) -> [String] {
+        ["\(home)/.local/bin", "/opt/homebrew/bin", "/usr/local/bin"]
+    }
 
     // The registered executable when it runs; else codex on PATH; else the
     // copy inside ChatGPT.app, system-wide then per user.
@@ -14,7 +19,9 @@ enum CodexLaunch {
                                isExecutable: (String) -> Bool = FileManager.default.isExecutableFile(atPath:))
         -> String? {
         if !registered.isEmpty, isExecutable(registered) { return registered }
-        for directory in (environment["PATH"] ?? "").split(separator: ":") where !directory.isEmpty {
+        let directories = (environment["PATH"] ?? "").split(separator: ":").map(String.init)
+            + installDirectories(home: home)
+        for directory in directories {
             let candidate = "\(directory)/codex"
             if isExecutable(candidate) { return candidate }
         }
@@ -23,6 +30,17 @@ enum CodexLaunch {
             return candidate
         }
         return nil
+    }
+
+    static func environment(_ base: [String: String], executable: String,
+                            home: String = NSHomeDirectory(), helpers: URL? = nil) -> [String: String] {
+        let bin = URL(fileURLWithPath: executable).deletingLastPathComponent().path
+        let inherited = (base["PATH"] ?? systemPath).split(separator: ":").map(String.init)
+        let paths = [helpers?.path].compactMap { $0 } + inherited + [bin] + installDirectories(home: home)
+        var seen = Set<String>()
+        var environment = base
+        environment["PATH"] = paths.filter { seen.insert($0).inserted }.joined(separator: ":")
+        return environment
     }
 
     // The three sirius-mcp tools. Each needs approval_mode "approve", or its

@@ -52,6 +52,11 @@ enum CodexFakeAppServer {
             send({"id": mid, "error": {"code": -32603, "message": "config: bad override"}})
         elif method == "initialize":
             send({"id": mid, "result": {"userAgent": "fake"}})
+        elif method == "model/list":
+            model, name, cursor = ("alternate", "Alternate Model", None) if params.get("cursor") else (
+                "current", "Current Model", "next")
+            send({"id": mid, "result": {"data": [{"id": model, "model": model, "displayName": name}],
+                                        "nextCursor": cursor}})
         elif method == "thread/start":
             send({"id": mid, "result": {"thread": {"id": "thread-new"},
                                         "model": params.get("model") or "fake-default",

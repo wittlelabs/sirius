@@ -112,7 +112,8 @@ final class AgentChoiceSettingsTests: XCTestCase {
         XCTAssertEqual(registered(.claudeCode).modelOptions, claude)
         XCTAssertEqual(registered(.claudeCode, model: "claude-opus-5-5").modelOptions, claude)
         XCTAssertEqual(registered(.claudeCode, model: "my-own-model").modelOptions, claude + ["my-own-model"])
-        XCTAssertEqual(registered(.codex).modelOptions.count, 7)
+        XCTAssertEqual(registered(.codex).modelOptions.first, .some(nil))
+        XCTAssertTrue(registered(.codex).modelOptions.contains("gpt-6.3-astra"))
         XCTAssertEqual(registered(.museCode).modelOptions, [nil])
         XCTAssertEqual(registered(.museCode, model: "muse-x").modelOptions, [nil, "muse-x"])
     }

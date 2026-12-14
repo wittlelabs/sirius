@@ -71,13 +71,10 @@ public actor CodexAdapter: Adapter {
                                                           environment: environment) else {
             throw CodexAdapterError.codexNotFound(registration.executable)
         }
-        let capabilities = await CodexProbe.shared.capabilities(executable: executable, environment: environment)
+        var childEnvironment = CodexLaunch.environment(environment, executable: executable, helpers: helpersDirectory)
+        let capabilities = await CodexProbe.shared.capabilities(executable: executable, environment: childEnvironment)
         guard !capabilities.isTooOld else { throw CodexAdapterError.tooOld(version: capabilities.version) }
-        var childEnvironment = environment
         childEnvironment[SiriusEnvironment.socket] = socketPath
-        // Helpers first on PATH, as for Claude, so the shell reaches wmem.
-        childEnvironment["PATH"] = helpersDirectory.path + ":"
-            + (environment["PATH"] ?? "/usr/bin:/bin:/usr/sbin:/sbin")
         let mcpHelper = helpersDirectory.appendingPathComponent("sirius-mcp").path
         let server = CodexAppServer(
             executable: URL(fileURLWithPath: executable),
@@ -91,11 +88,7 @@ public actor CodexAdapter: Adapter {
         self.server = server
 
         do {
-            _ = try await server.request("initialize", .object([
-                "clientInfo": .object(["name": .string("sirius"), "title": .string("Sirius"),
-                                       "version": .string(Self.clientVersion)]),
-            ]))
-            try server.notify("initialized")
+            try await server.initialize()
             let opened = try await openThread(on: server, resuming: session)
             thread = opened.id
             model = opened.model ?? registration.model
@@ -252,7 +245,7 @@ public enum CodexAdapterError: Error, Equatable, CustomStringConvertible {
     public var description: String {
         switch self {
         case .codexNotFound(let registered):
-            return "codex not found (registered: \(registered.isEmpty ? "none" : registered); PATH; ChatGPT.app)"
+            return "codex not found (registered: \(registered.isEmpty ? "none" : registered); PATH; ~/.local/bin; Homebrew; ChatGPT.app)"
         case .notStarted: return "codex is not started"
         case .unexpectedResponse(let detail): return "codex app-server: \(detail)"
         case .tooOld(let version):

@@ -179,9 +179,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     static var manualURL: URL {
-        AgentHost.templatesDirectory()
-            .appendingPathComponent(Instructions.manual, isDirectory: true)
-            .appendingPathComponent("Sirius Manual.pdf")
+        let directory = AgentHost.templatesDirectory().appendingPathComponent(Instructions.manual, isDirectory: true)
+        let pdf = directory.appendingPathComponent("Sirius Manual.pdf")
+        return FileManager.default.fileExists(atPath: pdf.path) ? pdf : directory
     }
 
     @objc private func showManual(_ item: NSMenuItem) {

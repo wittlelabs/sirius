@@ -1,0 +1,29 @@
+name: Build Sirius for macOS
+
+on:
+  push:
+    branches: [master, 'wittlelabs/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          fetch-depth: 0
+      - name: Build and sign local app
+        run: SIRIUS_LOCAL_BUILD=1 SIRIUS_TIMESTAMP=none scripts/build-app.sh
+      - name: Archive app
+        run: ditto -c -k --sequesterRsrc --keepParent build/Sirius.app build/Sirius.zip
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: Sirius-macOS-arm64
+          path: build/Sirius.zip
+          if-no-files-found: error
+      - name: Test
+        run: swift test -c release
