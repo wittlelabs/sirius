@@ -112,8 +112,9 @@ printf 'APPL????' > "$APP/Contents/PkgInfo"
 
 TIMESTAMP="--timestamp"
 [ "${SIRIUS_TIMESTAMP:-}" = "none" ] && TIMESTAMP="--timestamp=none"
+SIGN_ENTITLEMENTS="packaging/Sirius.entitlements"
 
-if [ -n "$IDENTITY" ]; then
+if [ -n "$IDENTITY" ] && [ "$IDENTITY" != "-" ]; then
     echo "→ signing as $IDENTITY"
     SIGN_AS="$IDENTITY"
 else
@@ -121,6 +122,12 @@ else
     echo "  Permissions will not survive the next build, and the app can't be notarized."
     SIGN_AS="-"
     TIMESTAMP="--timestamp=none"
+    # Ad-hoc signatures have no Team ID for hardened library validation.
+    # Let this local app load its embedded Sparkle framework.
+    SIGN_ENTITLEMENTS="$(mktemp)"
+    trap 'rm -f "$SIGN_ENTITLEMENTS"' EXIT
+    cp packaging/Sirius.entitlements "$SIGN_ENTITLEMENTS"
+    plutil -insert com.apple.security.cs.disable-library-validation -bool true "$SIGN_ENTITLEMENTS"
 fi
 
 # Inside-out: each nested bundle before the one that contains it, as in
@@ -143,9 +150,10 @@ for helper in sirius sirius-mcp wmem; do
         --sign "$SIGN_AS" "$APP/Contents/Helpers/$helper"
 done
 codesign --force --options runtime $TIMESTAMP \
-    --entitlements packaging/Sirius.entitlements \
+    --entitlements "$SIGN_ENTITLEMENTS" \
     --sign "$SIGN_AS" "$APP"
 
 codesign --verify --deep --strict --verbose=2 "$APP"
+"$APP/Contents/MacOS/Sirius" --print-agent-args codex /usr/bin/false >/dev/null
 echo "  designated requirement: $(codesign -d -r- "$APP" 2>&1 | sed -n 's/^designated => //p')"
 echo "$APP"
