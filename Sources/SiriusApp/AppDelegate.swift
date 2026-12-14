@@ -49,17 +49,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     // 2026.10.12).
     private let openComposer: () -> Void
     private let composeShortcut: () -> KeyCombo
+    private let openComposerOnLaunch: Bool
     private var debugItems: [NSMenuItem] = []
     private(set) var composeItem: NSMenuItem?
 
     init(queue: CommandQueue, openOnboarding: @escaping (_ agents: Bool) -> Void,
          openSettings: @escaping () -> Void = {},
-         openComposer: @escaping () -> Void = {}, composeShortcut: @escaping () -> KeyCombo = { .compose }) {
+         openComposer: @escaping () -> Void = {}, composeShortcut: @escaping () -> KeyCombo = { .compose },
+         openComposerOnLaunch: Bool = false) {
         self.queue = queue
         self.openOnboarding = openOnboarding
         self.openSettings = openSettings
         self.openComposer = openComposer
         self.composeShortcut = composeShortcut
+        self.openComposerOnLaunch = openComposerOnLaunch
     }
 
     // Compose, above Settings…, with the current shortcut as its hint.
@@ -86,6 +89,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         item.button?.image = Self.menuBarImage
             ?? SiriusMark.template()
+        item.button?.setAccessibilityLabel("Sirius")
         let menu = NSMenu()
         menu.delegate = self
         debugItems = makeDebugItems()
@@ -117,6 +121,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(quit)
         item.menu = menu
         statusItem = item
+        if openComposerOnLaunch {
+            DispatchQueue.main.async { [openComposer] in openComposer() }
+        }
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        if let window = sender.windows.first(where: { $0.isVisible && $0.canBecomeKey }) {
+            sender.activate()
+            window.makeKeyAndOrderFront(nil)
+        } else {
+            openComposer()
+        }
+        return false
     }
 
     func menuNeedsUpdate(_ menu: NSMenu) {

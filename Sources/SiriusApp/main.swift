@@ -191,9 +191,13 @@ MainActor.assumeIsolated {
     }
 
     // NSApplication holds its delegate weakly; the local keeps it alive.
+    let background = CommandLine.arguments.contains("--background")
+    let specialLaunch = CommandLine.arguments.contains("--show-setup")
+        || ProcessInfo.processInfo.environment["SIRIUS_DEMO"] != nil
     let delegate = AppDelegate(queue: queue, openOnboarding: { onboarding.show(agents: $0) },
                                openSettings: { settings.show() },
-                               openComposer: { composer.open() }, composeShortcut: { composer.shortcut })
+                               openComposer: { composer.open() }, composeShortcut: { composer.shortcut },
+                               openComposerOnLaunch: !onboardingShown && !background && !specialLaunch)
     app.delegate = delegate
     app.run()
     withExtendedLifetime((termination, sigterm, composer, dictation, onboarding, settings, launchCue)) {}

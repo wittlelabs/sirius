@@ -21,7 +21,7 @@
 # The swap is two renames on one volume: the old app aside, the new one in.
 # The old app is deleted only after that succeeds, and put back if the
 # second rename fails. A copy that was running is reopened in the
-# background (open -g), so the install never takes focus.
+# background, so the install never takes focus.
 #
 #   SIRIUS_SIGN_IDENTITY  signing identity (default: the keychain's Developer ID)
 #   SIRIUS_INSTALL_DIR    where Sirius.app goes
@@ -79,7 +79,7 @@ fi
 reopen() {
     if [ "$WAS_RUNNING" = 1 ]; then
         echo "→ reopening Sirius in the background"
-        open -g "$DEST"
+        open -g "$DEST" --args --background
     fi
 }
 
