@@ -127,7 +127,7 @@ else
     SIGN_ENTITLEMENTS="$(mktemp)"
     trap 'rm -f "$SIGN_ENTITLEMENTS"' EXIT
     cp packaging/Sirius.entitlements "$SIGN_ENTITLEMENTS"
-    plutil -insert com.apple.security.cs.disable-library-validation -bool true "$SIGN_ENTITLEMENTS"
+    /usr/libexec/PlistBuddy -c 'Add :com.apple.security.cs.disable-library-validation bool true' "$SIGN_ENTITLEMENTS"
 fi
 
 # Inside-out: each nested bundle before the one that contains it, as in
